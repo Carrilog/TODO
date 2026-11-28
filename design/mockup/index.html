@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>四象限 TODO · 设计原型</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="board.css">
+  <link rel="stylesheet" href="detail.css">
+</head>
+<body data-theme="light" data-layout="full" data-detail="drawer" data-open="false">
+
+  <!-- 原型控制条：用来切换方案对比，不属于产品界面 -->
+  <header class="ctl">
+    <strong class="ctl-title">设计原型</strong>
+
+    <div class="seg" data-key="layout" role="group" aria-label="布局">
+      <button data-value="full" aria-pressed="true">全幅矩阵</button>
+      <button data-value="rail" aria-pressed="false">图标侧栏</button>
+      <button data-value="side" aria-pressed="false">固定侧边栏</button>
+    </div>
+
+    <div class="seg" data-key="detail" role="group" aria-label="详情展开方式">
+      <button data-value="drawer" aria-pressed="true">右侧抽屉</button>
+      <button data-value="persistent" aria-pressed="false">常驻详情栏</button>
+      <button data-value="modal" aria-pressed="false">居中弹窗</button>
+      <button data-value="inline" aria-pressed="false">原地展开</button>
+    </div>
+
+    <div class="seg" data-key="theme" role="group" aria-label="主题">
+      <button data-value="light" aria-pressed="true">浅色</button>
+      <button data-value="dark" aria-pressed="false">深色</button>
+    </div>
+
+    <span class="ctl-note">拖动卡片：象限内排序或跨象限移动 · 聚焦卡片后按 1–4 移动象限 · 点击卡片查看详情 · 新建、编辑为示意，尚未实现</span>
+  </header>
+
+  <div class="app">
+    <nav class="rail" aria-label="主导航"></nav>
+    <aside class="side"></aside>
+    <div class="main">
+      <header class="topbar"></header>
+      <div class="board"></div>
+    </div>
+    <aside class="panel" aria-label="详情"></aside>
+  </div>
+
+  <!-- 抽屉不加遮罩：矩阵保持可拖拽，点空白处收起 -->
+  <div class="drawer-host">
+    <aside class="drawer detail" role="dialog" aria-label="事项详情"></aside>
+  </div>
+
+  <div class="modal-host" role="dialog" aria-modal="true" aria-label="事项详情">
+    <div class="modal detail"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="drag.js"></script>
+</body>
+</html>

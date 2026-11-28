@@ -1,0 +1,128 @@
+/* 详情抽屉：浮在矩阵右侧、不加遮罩，矩阵保持可拖拽 */
+.drawer-host {
+  position: fixed;
+  inset: var(--topbar-h) 0 0;
+  z-index: 30;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+body[data-open="true"] .drawer-host { display: block; }
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 46vw);
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-3);
+  pointer-events: auto;
+  animation: slide-in 200ms var(--ease);
+}
+.drawer[hidden] { display: none; }
+
+.qpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.qpill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.qpill.q1::before { background: var(--accent); }
+
+.d-head { display: flex; align-items: center; gap: 6px; padding: 12px 10px 0 20px; }
+
+.d-title {
+  margin: 10px 20px 0;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+  background: none;
+  color: var(--text-1);
+  font: 600 22px/1.3 var(--font-serif);
+}
+.d-title:hover { border-color: var(--border); }
+.d-title:focus { border-color: var(--accent); background: var(--surface); }
+
+.d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 20px 14px;
+  color: var(--text-2);
+  font: 500 12px/1.4 var(--font-mono);
+}
+.due { display: inline-flex; align-items: center; gap: 6px; }
+.due input {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-1);
+  font: 500 12px/1 var(--font-mono);
+}
+.due input:focus { border-color: var(--accent); outline: none; }
+
+.qswitch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
+.qswitch button { min-width: 30px; padding: 4px 6px; border: 0; border-radius: 5px; background: none; color: var(--text-2); font: 500 11px/1 var(--font-mono); }
+.qswitch button:hover:not(:disabled) { color: var(--text-1); }
+.qswitch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.qswitch button:disabled { cursor: default; opacity: 0.6; }
+
+.d-tabs { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+.d-tabs button { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font-size: 13px; }
+.d-tabs button:hover { color: var(--text-1); }
+.d-tabs button[aria-selected="true"] { color: var(--text-1); border-bottom-color: var(--accent); }
+
+.d-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 20px 20px; overflow: hidden; }
+.d-note {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-1);
+  font: 14px/1.7 var(--font-sans);
+}
+.d-note:focus { border-color: var(--accent); outline: none; }
+.d-note::placeholder { color: var(--text-2); opacity: 1; }
+.d-preview { flex: 1; min-height: 0; overflow-y: auto; font-size: 14.5px; line-height: 1.75; user-select: text; scrollbar-width: thin; }
+.drawer:not([data-pane="preview"]) .d-preview { display: none; }
+.drawer[data-pane="preview"] .d-note { display: none; }
+
+/* Markdown 预览 */
+.markdown p { margin: 0 0 12px; }
+.markdown h2, .markdown h3, .markdown h4 { margin: 20px 0 6px; font: 600 16px/1.4 var(--font-serif); }
+.markdown > :first-child { margin-top: 0; }
+.markdown ul, .markdown ol { margin: 0 0 12px; padding-left: 22px; }
+.markdown li { margin: 3px 0; }
+.markdown li::marker { color: var(--text-3); }
+.markdown pre { margin: 0 0 12px; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font: 12.5px/1.6 var(--font-mono); }
+.markdown code { padding: 1px 4px; border-radius: 4px; background: var(--surface-sunken); font: 0.92em var(--font-mono); }
+.markdown pre code { padding: 0; background: none; font-size: inherit; }
+.markdown a { color: var(--accent-text); }
+
+.d-foot { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 20px; border-top: 1px solid var(--border); }
+
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+
+@media (max-width: 980px) {
+  .drawer { width: min(420px, 54vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .toast { animation: none; }
+}

@@ -1,0 +1,86 @@
+{
+  "name": "quadrant-todo",
+  "productName": "Quadrant",
+  "version": "0.1.0",
+  "description": "四象限 TODO —— 艾森豪威尔矩阵桌面应用",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "desktop/main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "install-electron",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "electron . --smoke",
+    "dist:win": "electron-builder --win",
+    "verify:dist": "node build/verify-dist.js",
+    "dist:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "local.quadrant.todo",
+    "productName": "Quadrant",
+    "copyright": "Made with Quadrant",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "desktop/main.js",
+      "desktop/preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "四象限 TODO",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "${productName}-${version}-mac.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

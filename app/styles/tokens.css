@@ -1,0 +1,76 @@
+/* 设计令牌：颜色只按语义使用，组件里不直接写色值 */
+:root {
+  color-scheme: light;
+
+  /* 中性色：页面 → 卡片 → 浮层 */
+  --bg: #f4f1ea;
+  --surface: #fbf9f5;
+  --surface-2: #ffffff;
+  --surface-sunken: #ede8dd;
+
+  --border: #e4dfd3; /* 分隔线、卡片描边：装饰性 */
+  --border-strong: #8f887a; /* 控件轮廓、悬停描边：对底色 ≥ 3:1 */
+
+  --text-1: #1e1c18;
+  --text-2: #665f54;
+  --text-3: #a29b8c; /* 仅用于纯装饰：列表项目符号、装饰图标 */
+
+  /* 强调：注意力与选中（焦点环、今日到期、Q1 标记） */
+  --accent: #c15f3c;
+  --accent-text: #a4492a;
+  --accent-soft: #f3e3da;
+
+  /* 危险：逾期、删除 */
+  --danger: #ae402c;
+  --danger-soft: #f6e2dc;
+
+  /* 成功：已完成 */
+  --success: #4f6a4c;
+  --success-soft: #e4ebe2;
+
+  --drag-over: rgb(193 95 60 / 0.05); /* 拖拽时目标象限的底色 */
+
+  --shadow-1: 0 1px 2px rgb(30 28 24 / 0.05), 0 0 0 0.5px rgb(30 28 24 / 0.04);
+  --shadow-2: 0 2px 6px rgb(30 28 24 / 0.06), 0 10px 28px rgb(30 28 24 / 0.1);
+  --shadow-3: 0 4px 12px rgb(30 28 24 / 0.08), 0 28px 64px rgb(30 28 24 / 0.2);
+
+  /* 标题衬线；正文无衬线；日期、快捷键、代码等宽 */
+  --font-serif: "Noto Serif SC", "Source Serif 4", Charter, "Iowan Old Style", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "SimSun", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, Menlo, monospace;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --topbar-h: 44px; /* 与主进程里标题栏按钮的高度保持一致 */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #171614;
+  --surface: #1f1d1a;
+  --surface-2: #262420;
+  --surface-sunken: #12110f;
+
+  --border: #2e2b26;
+  --border-strong: #766f65;
+
+  --text-1: #ede9e1;
+  --text-2: #a39d91;
+  --text-3: #6f6a61;
+
+  --accent: #d98a68;
+  --accent-text: #e3a385;
+  --accent-soft: #35261f;
+
+  --danger: #e07862;
+  --danger-soft: #3a221c;
+
+  --success: #8fae8b;
+  --success-soft: #22301f;
+
+  --drag-over: rgb(217 138 104 / 0.07);
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 4px 12px rgb(0 0 0 / 0.4), 0 28px 64px rgb(0 0 0 / 0.6);
+}

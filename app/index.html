@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+  <title>四象限</title>
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/shell.css">
+  <link rel="stylesheet" href="./styles/board.css">
+  <link rel="stylesheet" href="./styles/detail.css">
+</head>
+<body data-theme="light" data-view="matrix" data-open="false" data-platform="">
+
+  <!-- 顶栏即标题栏：整条可拖动窗口，按钮除外 -->
+  <header class="topbar" id="topbar">
+    <span class="wordmark">四象限</span>
+    <div class="viewswitch" id="viewTabs" role="tablist" aria-label="视图"></div>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="pinBtn" type="button" aria-pressed="false" aria-label="钉在桌面（窗口置顶）" title="钉在桌面（窗口置顶）"></button>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="切换主题" title="切换主题"></button>
+  </header>
+
+  <main class="main">
+    <div class="board" id="board"></div>
+    <section class="listview" id="listview" hidden></section>
+  </main>
+
+  <div class="drawer-host">
+    <aside class="drawer" id="drawer" role="dialog" aria-label="事项详情" hidden></aside>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
