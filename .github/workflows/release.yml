@@ -1,0 +1,123 @@
+# 发版自动化。
+# 推送 v* 标签：在 GitHub 的 Windows 和 macOS 机器上各跑一遍测试与冒烟、各打一个包、核对产物，
+# 最后把三个安装包传成一个草稿 Release —— 核对无误后再发布：gh release edit vX.Y.Z --draft=false
+# 手动运行（workflow_dispatch）：只做前面的测试、打包和核对，安装包作为构建产物保留 14 天，不碰 Release。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # .npmrc 里的国内镜像在 GitHub 的机器上反而绕远，这里改回官方源（环境变量优先于 .npmrc）
+  ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+  ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+
+jobs:
+  build:
+    name: 打包 ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+          - name: macOS
+            os: macos-latest
+            script: dist:mac
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
+
+      - name: 冒烟测试（真实启动应用）
+        run: pnpm run smoke
+        timeout-minutes: 10
+
+      - name: 打包
+        run: pnpm run ${{ matrix.script }}
+
+      - name: 核对产物
+        run: pnpm run verify:dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: 草稿 Release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: 标签与 package.json 的版本号一致
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::package.json 的版本号是 $version，与标签 $GITHUB_REF_NAME 不一致"
+            exit 1
+          fi
+          ls -l dist
+
+      - name: 建立草稿 Release 并上传安装包
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(mktemp)"
+          prev="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
+          {
+            echo "## 更新内容"
+            echo
+            if [ -n "$prev" ]; then git log --no-merges --pretty='- %s' "$prev..$GITHUB_REF_NAME"; fi
+            echo
+            echo "## 下载"
+            echo
+            echo "| 平台 | 文件 | 说明 |"
+            echo "|---|---|---|"
+            echo "| Windows | \`Quadrant-Setup-${GITHUB_REF_NAME#v}.exe\` | 安装版 |"
+            echo "| Windows | \`Quadrant-${GITHUB_REF_NAME#v}-portable.exe\` | 便携版，免安装 |"
+            echo "| macOS | \`Quadrant-${GITHUB_REF_NAME#v}-mac.dmg\` | Apple 芯片与 Intel 芯片通用，需 macOS 13 及以上 |"
+            echo
+            echo "## 这个版本是怎么构建的"
+            echo
+            echo "两个平台的安装包都由 GitHub Actions 从标签对应的提交构建，构建时在 Windows 和 macOS 上各真实启动应用跑了一遍冒烟测试，并核对了安装包里的代码与源码一致。"
+          } > "$notes"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME · Windows 与 macOS" --notes-file "$notes" dist/*.exe dist/*.dmg
