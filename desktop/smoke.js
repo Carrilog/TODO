@@ -122,6 +122,17 @@ exports.run = async function run(win, reminder) {
     /* ---------- 重要且紧急的提醒（desktop/reminder.js） ---------- */
     const card = () => reminder.card();
     const cardJs = (code) => card()?.webContents.executeJavaScript(code, true);
+    // 点卡片上的按钮。点了之后卡片多半会关掉，而「这段脚本跑完了」的回复有时因此送不回来
+    // （Render frame was disposed before the request completed）：卡片确实关了就不算错，卡片还在才是脚本本身出错
+    const cardClick = async (selector) => {
+      const target = card();
+      try {
+        await cardJs(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      } catch (err) {
+        if (!(await waitFor(() => card() !== target, 1000, 50))) throw err;
+        console.log(`INFO 点 ${selector} 之后卡片关了，脚本的回复没有送达；不计入失败`);
+      }
+    };
     const cardShown = () => waitFor(async () => Boolean(card() && card().isVisible()));
     const cardGone = () => waitFor(() => card() === null);
     const Q1 = ['冒烟C', '冒烟A2', '冒烟E']; // 冒烟B 在前面已经被彻底删除了
@@ -145,7 +156,7 @@ exports.run = async function run(win, reminder) {
     reminder.setDue(Date.now() - 1000);
     reminder.check({ focused: false });
     check('提醒：到点了就按排期弹出，排期再走到下一个 15 分钟', (await cardShown()) && upcoming() > 0 && upcoming() <= STEP, { upcoming: upcoming() });
-    await cardJs(`document.querySelector('[data-act="close"]').click()`);
+    await cardClick('[data-act="close"]');
     await cardGone();
 
     reminder.check({ force: true, focused: true });
@@ -186,7 +197,7 @@ exports.run = async function run(win, reminder) {
       await js(`window.__quad.setTheme(${JSON.stringify(theme)})`);
       check('提醒：卡片跟随主窗口的主题', follows.every(Boolean), follows);
 
-      await cardJs(`document.querySelector('[data-act="snooze"]').click()`);
+      await cardClick('[data-act="snooze"]');
       const snoozed = await cardGone();
       const left = JSON.parse(fs.readFileSync(quietPath, 'utf8')).quietUntil - Date.now();
       check('提醒：1 小时后再提醒 —— 卡片收起，一小时内的排期都静音', snoozed && left > 55 * 60_000 && left <= 60 * 60_000, { snoozed, left });
@@ -212,18 +223,18 @@ exports.run = async function run(win, reminder) {
     reminder.check({ force: true, focused: false });
     await cardShown();
     const picked = await js("window.__quad.get().tasks.find((t) => t.title === '冒烟A2' && t.status === 'active').id");
-    await cardJs(`document.querySelector('.item[data-id="${picked}"]').click()`);
+    await cardClick(`.item[data-id="${picked}"]`);
     check('提醒：点某件事 —— 回到矩阵、展开这件事、卡片收起', (await cardGone()) && (await js('window.__quad.get().view')) === 'matrix' && (await js('window.__quad.get().selectedId')) === picked && (await js('document.body.dataset.open')) === 'true');
     await js('window.__quad.select(null)');
 
     reminder.check({ force: true, focused: false });
     await cardShown();
-    await cardJs(`document.querySelector('[data-act="close"]').click()`);
+    await cardClick('[data-act="close"]');
     check('提醒：直接关掉卡片不改变排期', (await cardGone()) && reminder.state().quietUntil === 0);
 
     reminder.check({ force: true, focused: false });
     await cardShown();
-    await cardJs(`document.querySelector('[data-act="mute"]').click()`);
+    await cardClick('[data-act="mute"]');
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);
     const until = JSON.parse(fs.readFileSync(quietPath, 'utf8')).quietUntil;
@@ -283,7 +294,7 @@ exports.run = async function run(win, reminder) {
       await waitFor(() => BrowserWindow.getAllWindows().length === 0);
       reminder.check({ force: true, focused: false });
       check('提醒：主窗口关着时照样提醒', await cardShown());
-      await cardJs(`document.querySelector('[data-act="open"]').click()`);
+      await cardClick('[data-act="open"]');
       check('提醒：点「打开」把主窗口找回来，数据还在', (await reopens()) && card() === null && (await page().executeJavaScript('window.__quad.get().tasks.length')) === count);
     }
   } catch (err) {
