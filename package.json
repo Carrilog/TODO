@@ -16,6 +16,7 @@
     "smoke": "electron . --smoke",
     "dist:win": "electron-builder --win --publish never",
     "verify:dist": "node build/verify-dist.js",
+    "verify:upgrade": "node build/verify-upgrade.js",
     "dist:mac": "electron-builder --mac --publish never"
   },
   "build": {

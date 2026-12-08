@@ -28,6 +28,7 @@ pnpm run smoke       # 冒烟测试：真实启动应用跑一遍操作，截图
 pnpm run dist:win    # 构建 Windows 安装包与便携版 exe，输出到 dist/
 pnpm run dist:mac    # 构建 macOS 版 DMG，输出到 dist/
 pnpm run verify:dist # 核对 dist 里的产物：代码与源码一致、图标已打包；Mac 版另查通用架构与签名，并真实启动一遍
+pnpm run verify:upgrade # 用打包后的 Mac 版读一份数据样本，确认旧数据一件不少。默认用 test/fixtures 里的 v0.1.0 样本，也可以指定自己的 data.json（只输出数量，不输出内容）
 ```
 
 打包时 electron-builder 会另外下载 Electron，`.npmrc` 里的镜像对它不生效，要在命令前指定：
