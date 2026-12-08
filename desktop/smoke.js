@@ -142,6 +142,7 @@ exports.run = async function run(win, reminder) {
     reminder.check({ force: true, focused: false });
     check('提醒：Q1 有事、没在看 Quadrant 时弹出卡片', await cardShown());
     if (card()) {
+      await sleep(300); // 窗口尺寸可能还会微调一次，等它稳定
       const b = card().getBounds();
       const area = screen.getDisplayMatching(win.getBounds()).workArea;
       const gap = [area.x + area.width - (b.x + b.width), area.y + area.height - (b.y + b.height)]; // 离屏幕右边缘、下边缘的距离
@@ -154,6 +155,8 @@ exports.run = async function run(win, reminder) {
         theme: document.body.dataset.theme,
         chip: document.querySelector('.item .chip')?.textContent ?? null,
         clipped: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.foot .btn')].some((n) => n.getBoundingClientRect().bottom > innerHeight),
+        box: [innerWidth, innerHeight, document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+        foot: [...document.querySelectorAll('.foot .btn')].map((n) => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.bottom)]; }),
       })`);
       check('提醒：卡片列出 Q1 的全部事项，带日期标签，主题和主窗口一致', Boolean(dom) && dom.title === '重要 · 紧急' && dom.items.join() === Q1.join() && dom.count === `${Q1.length} 件` && dom.chip?.includes('今天') && dom.theme === (await js('document.body.dataset.theme')), dom);
       check('提醒：卡片上有打开、稍后、今天不再和关闭，内容没有被窗口裁掉', Boolean(dom) && JSON.stringify(dom.acts) === JSON.stringify(['close', 'item', 'open', 'snooze', 'mute']) && !dom.clipped, dom);

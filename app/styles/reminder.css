@@ -64,8 +64,10 @@ body { border: 1px solid var(--border); }
 
 .foot {
   display: flex;
+  flex-wrap: wrap; /* 各个平台的字体宽窄不一，放不下时换行，不挤出窗口 */
   align-items: center;
   gap: 4px;
   padding: 8px 8px 10px;
   border-top: 1px solid var(--border);
 }
+.foot .btn { flex: none; white-space: nowrap; }

@@ -36,10 +36,17 @@ function render() {
   reportSize();
 }
 
-// 高度随事项多少变化：量好了告诉主进程去调整窗口大小
+// 高度随事项多少变化：量好了告诉主进程去调整窗口大小。连同窗口的可视高度一起报，
+// 主进程按两者的差来调，不用假设窗口拿到的尺寸和请求的一模一样。窗口大小变了就再量一次。
+let lastSize = '';
 function reportSize() {
-  window.reminder.sized(Math.ceil(root.getBoundingClientRect().height));
+  const size = { height: Math.ceil(document.body.getBoundingClientRect().height), viewport: innerHeight };
+  const key = JSON.stringify(size);
+  if (key === lastSize) return;
+  lastSize = key;
+  window.reminder.sized(size);
 }
+window.addEventListener('resize', reportSize);
 
 root.addEventListener('click', (e) => {
   const button = e.target.closest('[data-act]');

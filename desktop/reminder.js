@@ -65,12 +65,14 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
     if (card) card.close();
   }
 
-  // 按内容定高度，贴在主窗口所在那块屏幕（没有主窗口就是主屏）可用区域的右下角
-  function place(height) {
+  // 窗口高度调到刚好装下内容，贴在主窗口所在那块屏幕（没有主窗口就是主屏）可用区域的右下角。
+  // 页面报来的是内容高度和当前的可视高度：按两者的差来调，窗口拿到的尺寸和请求的不一致（Windows 上会差几像素）也能对上。
+  function fit({ height, viewport }) {
     if (!card) return;
     const main = live();
     const { workArea: area } = screen.getDisplayMatching(main ? main.getBounds() : screen.getPrimaryDisplay().workArea);
-    const h = Math.max(120, Math.min(height, Math.round(area.height * 0.7)));
+    const [, current] = card.getContentSize();
+    const h = Math.max(120, Math.min(current + height - viewport, Math.round(area.height * 0.7)));
     card.setContentSize(WIDTH, h);
     card.setPosition(area.x + area.width - WIDTH - MARGIN, area.y + area.height - h - MARGIN);
     if (!shown) {
@@ -134,7 +136,7 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
     timer = setInterval(check, Math.min(30_000, interval));
     ipcMain.on('reminder:items', (_event, payload) => setItems(payload));
     ipcMain.on('reminder:ready', (event) => { if (fromCard(event)) event.sender.send('reminder:show', view()); });
-    ipcMain.on('reminder:sized', (event, height) => { if (fromCard(event)) place(Math.ceil(Number(height) || 0)); });
+    ipcMain.on('reminder:sized', (event, size) => { if (fromCard(event) && Number.isFinite(size?.height) && Number.isFinite(size?.viewport)) fit(size); });
     ipcMain.on('reminder:open', (_event, taskId) => open(typeof taskId === 'string' ? taskId : null));
     ipcMain.on('reminder:snooze', snooze);
     ipcMain.on('reminder:mute', muteToday);
