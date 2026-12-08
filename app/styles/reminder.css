@@ -1,0 +1,71 @@
+/* 提醒卡片：独立的小窗口，贴在屏幕右下角、始终置顶、不抢焦点。
+   按钮沿用 shell.css，日期标签和圆圈沿用 board.css；这里只写卡片自己的布局。 */
+html, body { height: auto; }
+
+body { border: 1px solid var(--border); }
+
+.reminder { flex: none; }
+
+.reminder-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 6px 16px;
+}
+.reminder-head h1 { margin: 0; font: 600 16px/1.25 var(--font-serif); white-space: nowrap; }
+/* 标题前的圆点：和棋盘里 Q1 的标题是同一个标记 */
+.reminder-head h1::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 2px;
+}
+.reminder-head .count { padding: 3px 6px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-2); font: 500 11px/1 var(--font-mono); }
+.reminder-head .iconbtn { margin-left: auto; }
+
+/* 事项多的时候在卡片里滚动，卡片最长不超过半屏 */
+.items {
+  margin: 0;
+  padding: 0 8px 4px;
+  list-style: none;
+  max-height: 264px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+.item:hover { background: var(--surface-sunken); }
+.item .title {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* 标题最多两行，再长也不把卡片撑得太高 */
+  overflow: hidden;
+}
+.item .chip { margin-top: 1px; white-space: nowrap; }
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border-top: 1px solid var(--border);
+}

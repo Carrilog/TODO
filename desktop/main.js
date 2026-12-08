@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, screen, protocol, net, shell, Menu } = requ
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const createReminder = require('./reminder');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 const SCHEME = 'app';
@@ -26,6 +27,7 @@ let pinned = false;
 let normalBounds = null; // 最大化之前的窗口位置和大小
 let persistTimer = null;
 let smokeDataDir = null;
+let reminder = null; // 重要且紧急的提醒（reminder.js）
 
 /* 冒烟测试用临时数据目录，不碰用户的真实数据 */
 if (SMOKE) {
@@ -209,6 +211,7 @@ function createWindow() {
   win.on('unmaximize', () => { trackBounds(); });
   win.on('close', () => { clearTimeout(persistTimer); persistWindow(); }); // 刚拖完窗口就关掉时，别丢最后这 400ms 的变化
   win.on('closed', () => { win = null; });
+  reminder.watch(win);
 
   // 页面只允许待在应用内；链接一律交给系统浏览器
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
@@ -221,7 +224,7 @@ function createWindow() {
     });
   }
 
-  win.loadURL(`${SCHEME}://app/index.html`).then(() => { if (SMOKE) require('./smoke').run(win); });
+  win.loadURL(`${SCHEME}://app/index.html`).then(() => { if (SMOKE) require('./smoke').run(win, reminder); });
 }
 
 /* ---------- 应用自身的页面通过 app:// 协议提供：ES 模块在 file:// 下会被跨域策略拦截 ---------- */
@@ -262,6 +265,18 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle(SCHEME, handleAppProtocol);
     createMenu();
+    // 开发时可以用环境变量把提醒调快，方便看效果；打包后的版本一律按 15 分钟来：
+    // QUADRANT_REMINDER_FIRST_MS=5000 QUADRANT_REMINDER_INTERVAL_MS=30000 pnpm start
+    const fast = (name) => { const n = Number(process.env[name]); return DEV && Number.isFinite(n) && n >= 1000 ? n : undefined; };
+    reminder = createReminder({
+      readJSON,
+      writeJSON,
+      getWindow: () => win,
+      showWindow,
+      interval: fast('QUADRANT_REMINDER_INTERVAL_MS'),
+      firstDelay: fast('QUADRANT_REMINDER_FIRST_MS'),
+    });
+    reminder.start();
     createWindow();
     app.on('activate', showWindow); // Mac 上点程序坞图标：窗口关着就重新开一个
   });
@@ -271,6 +286,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('will-quit', () => {
     clearTimeout(persistTimer);
     persistWindow();
-    if (smokeDataDir) fs.rmSync(smokeDataDir, { recursive: true, force: true });
+    // Windows 上退出时有些文件可能还被占着，删不掉也无妨：只是临时目录
+    if (smokeDataDir) { try { fs.rmSync(smokeDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* 留着 */ } }
   });
 }

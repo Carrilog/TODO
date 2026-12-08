@@ -1,0 +1,58 @@
+// 提醒卡片：列出重要且紧急的事项。内容和主题由主进程推过来，点了按钮再告诉主进程。
+import * as M from './model.js';
+import { svg } from './icons.js';
+
+const root = document.getElementById('reminder');
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+let payload = { items: [], theme: 'system' };
+
+const isDark = () => payload.theme === 'dark' || (payload.theme === 'system' && systemDark.matches);
+
+function itemHtml(t) {
+  const due = M.dueInfo(t.due);
+  return `<li><button class="item" type="button" data-act="item" data-id="${M.escapeHtml(t.id)}" title="在 Quadrant 中打开">
+    <span class="checkbox" aria-hidden="true"></span>
+    <span class="title">${M.escapeHtml(t.title)}</span>
+    ${due ? `<span class="chip ${due.state}">${svg('calendar')}${due.label}</span>` : ''}
+  </button></li>`;
+}
+
+function render() {
+  const items = payload.items;
+  document.body.dataset.theme = isDark() ? 'dark' : 'light';
+  root.innerHTML = `
+    <header class="reminder-head">
+      <h1>${M.quadOf('q1').name}</h1>
+      <span class="count">${items.length} 件</span>
+      <button class="iconbtn" type="button" data-act="close" aria-label="关闭提醒" title="关闭">${svg('x')}</button>
+    </header>
+    <ul class="items">${items.map(itemHtml).join('')}</ul>
+    <footer class="foot">
+      <button class="btn primary" type="button" data-act="open">打开 Quadrant</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" type="button" data-act="snooze" title="这一个小时里不再提醒">1 小时后再提醒</button>
+      <button class="btn ghost" type="button" data-act="mute" title="到明天为止不再提醒">今天不再提醒</button>
+    </footer>`;
+  reportSize();
+}
+
+// 高度随事项多少变化：量好了告诉主进程去调整窗口大小
+function reportSize() {
+  window.reminder.sized(Math.ceil(root.getBoundingClientRect().height));
+}
+
+root.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-act]');
+  if (!button) return;
+  const act = button.dataset.act;
+  if (act === 'item') window.reminder.open(button.dataset.id);
+  else if (act === 'open') window.reminder.open(null);
+  else if (act === 'snooze') window.reminder.snooze();
+  else if (act === 'mute') window.reminder.muteToday();
+  else if (act === 'close') window.reminder.close();
+});
+
+window.reminder.onShow((next) => { payload = next; render(); });
+document.fonts.ready.then(reportSize); // 字体加载完可能换行，再量一次
+systemDark.addEventListener('change', render);
+window.reminder.ready();

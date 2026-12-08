@@ -1,0 +1,106 @@
+{
+  "tasks": [
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a11",
+      "title": "周五前交季度复盘",
+      "note": "## 要点\n\n- 回顾 **三个目标** 的完成情况\n- 下季度的 `重点` 先列出来\n\n```md\n数据看仪表盘\n```",
+      "due": "2026-12-11",
+      "q": "q1",
+      "status": "active",
+      "createdAt": 1764800100000,
+      "updatedAt": 1764811200000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a12",
+      "title": "回复客户：\"报价单 <v2> 还能再打折吗？\"",
+      "note": "",
+      "due": null,
+      "q": "q1",
+      "status": "active",
+      "createdAt": 1764800200000,
+      "updatedAt": 1764800200000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a13",
+      "title": "续订域名",
+      "note": "在 [控制台](https://example.com) 里操作，记得开自动续费。",
+      "due": "2026-12-01",
+      "q": "q1",
+      "status": "active",
+      "createdAt": 1764500000000,
+      "updatedAt": 1764700000000,
+      "completedAt": null
+    },
+    {
+      "id": "starter",
+      "title": "点开我：半分钟学会四象限",
+      "note": "## 这个工具怎么用\n\n- **新建**：点象限右上角的 `+`，输入标题后回车。\n- **归类**：把卡片拖到另一个象限。",
+      "due": null,
+      "q": "q2",
+      "status": "active",
+      "createdAt": 1764400000000,
+      "updatedAt": 1764400000000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a14",
+      "title": "读完《卡片笔记写作法》",
+      "note": "",
+      "due": "2026-12-20",
+      "q": "q2",
+      "status": "active",
+      "createdAt": 1764600000000,
+      "updatedAt": 1764700000000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a15",
+      "title": "取快递",
+      "note": "",
+      "due": null,
+      "q": "q3",
+      "status": "active",
+      "createdAt": 1764750000000,
+      "updatedAt": 1764750000000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a16",
+      "title": "整理浏览器书签",
+      "note": "",
+      "due": null,
+      "q": "q4",
+      "status": "active",
+      "createdAt": 1764300000000,
+      "updatedAt": 1764300000000,
+      "completedAt": null
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a17",
+      "title": "预约体检",
+      "note": "周六上午，空腹。",
+      "due": "2026-12-05",
+      "q": "q1",
+      "status": "done",
+      "createdAt": 1764200000000,
+      "updatedAt": 1764760000000,
+      "completedAt": 1764760000000
+    },
+    {
+      "id": "3f6c1a2e-8d4b-4c1e-9a7f-2b5d8e0c4a18",
+      "title": "旧的无用事项",
+      "note": "",
+      "due": null,
+      "q": "q4",
+      "status": "trashed",
+      "createdAt": 1764100000000,
+      "updatedAt": 1764770000000,
+      "completedAt": null
+    }
+  ],
+  "settings": {
+    "theme": "dark"
+  }
+}

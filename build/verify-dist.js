@@ -26,7 +26,11 @@ function checkAsarWithHint(file, script) {
 }
 
 /* ---------- 归档里的代码就是当前的源码 ---------- */
-const SOURCE_FILES = ['app/index.html', 'app/src/main.js', 'app/src/board.js', 'app/src/model.js', 'app/src/drag.js', 'desktop/main.js', 'desktop/preload.js', 'app/styles/fonts.css'];
+const SOURCE_FILES = [
+  'app/index.html', 'app/src/main.js', 'app/src/board.js', 'app/src/model.js', 'app/src/drag.js', 'desktop/main.js', 'desktop/preload.js', 'app/styles/fonts.css',
+  // 提醒卡片：少打包任何一个，正式版弹提醒时就会出错
+  'app/reminder.html', 'app/src/reminder.js', 'app/styles/reminder.css', 'desktop/reminder.js', 'desktop/reminder-preload.js', 'desktop/reminder-schedule.js',
+];
 
 function checkAsar(file) {
   const asar = fs.readFileSync(file);

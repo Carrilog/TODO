@@ -14,9 +14,9 @@
     "postinstall": "install-electron",
     "test": "node --test test/*.test.mjs",
     "smoke": "electron . --smoke",
-    "dist:win": "electron-builder --win",
+    "dist:win": "electron-builder --win --publish never",
     "verify:dist": "node build/verify-dist.js",
-    "dist:mac": "electron-builder --mac"
+    "dist:mac": "electron-builder --mac --publish never"
   },
   "build": {
     "appId": "local.quadrant.todo",
@@ -30,9 +30,12 @@
     },
     "files": [
       "app/**/*",
-      "desktop/main.js",
-      "desktop/preload.js",
-      "package.json"
+    "desktop/main.js",
+    "desktop/preload.js",
+    "desktop/reminder.js",
+    "desktop/reminder-preload.js",
+    "desktop/reminder-schedule.js",
+    "package.json"
     ],
     "win": {
       "target": [

@@ -1,7 +1,7 @@
 // 冒烟测试：真实启动应用，在窗口里执行用例并断言，再把窗口调到几种尺寸截图。
 // 用法：pnpm run smoke
 'use strict';
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -30,9 +30,11 @@ const LAYOUT_CHECK = `(() => {
 })()`;
 
 let started = false; // 关窗后重开的窗口会再次走到这里，整套用例只跑一次
-exports.run = async function run(win) {
+exports.run = async function run(win, reminder) {
   if (started) return;
   started = true;
+  // 兜底：卡住不动（比如某个窗口事件一直不来）就别挂着，5 分钟后按失败处理
+  const watchdog = setTimeout(() => { console.log('FAIL 超时：冒烟测试 5 分钟内没有跑完'); app.exit(1); }, 5 * 60_000);
   const results = [];
   let quitCleanly = false; // Mac：全部通过后正常退出（等效 Cmd+Q），而不是被 app.exit 直接杀掉
   const js = (code) => win.webContents.executeJavaScript(code, true);
@@ -41,6 +43,8 @@ exports.run = async function run(win) {
     const image = await win.capturePage();
     fs.writeFileSync(path.join(OUT, name), image.toPNG());
   };
+  // 主窗口：提醒卡片也是 BrowserWindow，按页面地址把它排除掉
+  const mainWindow = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && !w.webContents.getURL().includes('reminder.html'));
 
   try {
     fs.rmSync(OUT, { recursive: true, force: true });
@@ -115,6 +119,119 @@ exports.run = async function run(win) {
     check('重新打开：数据完整恢复', back && (await js(snapshot)) === before, { before, after: back ? await js(snapshot) : null });
     check('重新打开：置顶状态保留', (await js('window.__quad.get().pinned')) === true);
 
+    /* ---------- 重要且紧急的提醒（desktop/reminder.js） ---------- */
+    const card = () => reminder.card();
+    const cardJs = (code) => card()?.webContents.executeJavaScript(code, true);
+    const cardShown = () => waitFor(async () => Boolean(card() && card().isVisible()));
+    const cardGone = () => waitFor(() => card() === null);
+    const Q1 = ['冒烟C', '冒烟A2', '冒烟E']; // 冒烟B 在前面已经被彻底删除了
+    const dataPath = path.join(userData, 'data.json');
+    const quietPath = path.join(userData, 'reminder.json');
+    // 给一件事项设上截止日期：卡片上要显示日期标签
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await js(`window.__quad.updateTask(window.__quad.get().tasks.find((t) => t.title === '冒烟C').id, { due: ${JSON.stringify(iso)} })`);
+    const remembered = reminder.state();
+    check('提醒：Q1 的事项报到了主进程', JSON.stringify(remembered.items) === JSON.stringify(Q1), remembered);
+    await sleep(800); // 等防抖写盘：接下来提醒只该写 reminder.json，不该碰 data.json
+    const dataBefore = fs.readFileSync(dataPath, 'utf8');
+
+    reminder.check({ force: true, focused: true });
+    check('提醒：正在使用 Quadrant 时不弹', card() === null);
+
+    reminder.check({ force: true, focused: false });
+    check('提醒：Q1 有事、没在看 Quadrant 时弹出卡片', await cardShown());
+    if (card()) {
+      const b = card().getBounds();
+      const area = screen.getDisplayMatching(win.getBounds()).workArea;
+      const gap = [area.x + area.width - (b.x + b.width), area.y + area.height - (b.y + b.height)]; // 离屏幕右边缘、下边缘的距离
+      check('提醒：卡片置顶、不抢焦点、贴在屏幕右下角', card().isAlwaysOnTop() === true && card().isFocused() === false && b.x >= area.x && b.y >= area.y && gap.every((g) => g >= 0 && g <= 40), { bounds: b, area, gap });
+      const dom = await cardJs(`({
+        title: document.querySelector('.reminder-head h1')?.textContent,
+        count: document.querySelector('.count')?.textContent,
+        items: [...document.querySelectorAll('.item .title')].map((n) => n.textContent),
+        acts: [...new Set([...document.querySelectorAll('[data-act]')].map((n) => n.dataset.act))],
+        theme: document.body.dataset.theme,
+        chip: document.querySelector('.item .chip')?.textContent ?? null,
+        clipped: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.foot .btn')].some((n) => n.getBoundingClientRect().bottom > innerHeight),
+      })`);
+      check('提醒：卡片列出 Q1 的全部事项，带日期标签，主题和主窗口一致', Boolean(dom) && dom.title === '重要 · 紧急' && dom.items.join() === Q1.join() && dom.count === `${Q1.length} 件` && dom.chip?.includes('今天') && dom.theme === (await js('document.body.dataset.theme')), dom);
+      check('提醒：卡片上有打开、稍后、今天不再和关闭，内容没有被窗口裁掉', Boolean(dom) && JSON.stringify(dom.acts) === JSON.stringify(['close', 'item', 'open', 'snooze', 'mute']) && !dom.clipped, dom);
+      const shotCard = async (name) => { try { fs.writeFileSync(path.join(OUT, name), (await card().capturePage()).toPNG()); } catch { /* 截不到图不影响结论 */ } };
+
+      // 主窗口换主题，卡片要跟着换；看完把设置换回原样
+      const theme = await js('window.__quad.get().settings.theme');
+      const follows = [];
+      for (const next of ['light', 'dark']) {
+        await js(`window.__quad.setTheme(${JSON.stringify(next)})`);
+        follows.push((await waitFor(async () => (await cardJs('document.body.dataset.theme')) === next)) && card() !== null);
+        await sleep(300);
+        await shotCard(`reminder-${next}.png`);
+      }
+      await js(`window.__quad.setTheme(${JSON.stringify(theme)})`);
+      check('提醒：卡片跟随主窗口的主题', follows.every(Boolean), follows);
+
+      await cardJs(`document.querySelector('[data-act="snooze"]').click()`);
+      const snoozed = await cardGone();
+      const left = JSON.parse(fs.readFileSync(quietPath, 'utf8')).quietUntil - Date.now();
+      check('提醒：1 小时后再提醒 —— 卡片收起，一小时内的排期都静音', snoozed && left > 55 * 60_000 && left <= 60 * 60_000, { snoozed, left });
+    }
+    reminder.check({ force: true, focused: false });
+    await sleep(300);
+    check('提醒：静音期内不弹', card() === null);
+    await sleep(800);
+    check('提醒：这些操作只写 reminder.json，没有改写 data.json', fs.readFileSync(dataPath, 'utf8') === dataBefore);
+
+    reminder.clearQuiet();
+    reminder.check({ force: true, focused: false });
+    const shownAgain = await cardShown();
+    // 把 Q1 的事全部搬走再搬回来，顺序不变
+    const moveTo = (q, index) => `(() => { for (const title of ${JSON.stringify(Q1)}) { const t = window.__quad.get().tasks.find((x) => x.title === title && x.status === 'active'); window.__quad.moveTask(t.id, ${JSON.stringify(q)}${index === undefined ? '' : `, ${index}`}); } return true; })()`;
+    await js(moveTo('q2', 0));
+    check('提醒：Q1 清空后卡片自己收起', shownAgain && (await cardGone()));
+    await js(moveTo('q1'));
+    await js('window.__quad.select(null)');
+    await sleep(800);
+    const dataMid = fs.readFileSync(dataPath, 'utf8');
+
+    reminder.check({ force: true, focused: false });
+    await cardShown();
+    const picked = await js("window.__quad.get().tasks.find((t) => t.title === '冒烟A2' && t.status === 'active').id");
+    await cardJs(`document.querySelector('.item[data-id="${picked}"]').click()`);
+    check('提醒：点某件事 —— 回到矩阵、展开这件事、卡片收起', (await cardGone()) && (await js('window.__quad.get().view')) === 'matrix' && (await js('window.__quad.get().selectedId')) === picked && (await js('document.body.dataset.open')) === 'true');
+    await js('window.__quad.select(null)');
+
+    reminder.check({ force: true, focused: false });
+    await cardShown();
+    await cardJs(`document.querySelector('[data-act="close"]').click()`);
+    check('提醒：直接关掉卡片不改变排期', (await cardGone()) && reminder.state().quietUntil === 0);
+
+    reminder.check({ force: true, focused: false });
+    await cardShown();
+    await cardJs(`document.querySelector('[data-act="mute"]').click()`);
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const until = JSON.parse(fs.readFileSync(quietPath, 'utf8')).quietUntil;
+    check('提醒：今天不再提醒 —— 记到明天 0 点', (await cardGone()) && until === midnight.getTime(), { until, midnight: midnight.getTime() });
+    check('提醒：整个过程没有改写 data.json', fs.readFileSync(dataPath, 'utf8') === dataMid);
+    reminder.clearQuiet();
+
+    /* ---------- 升级：旧版本存下的数据要原样读进来 ---------- */
+    // SMOKE_SEED=/path/to/data.json 可以换成真实数据的副本；结论里只出现数量，不出现内容
+    const oldPath = process.env.SMOKE_SEED || path.join(__dirname, '..', 'test', 'fixtures', 'v0.1.0-data.json');
+    const old = JSON.parse(fs.readFileSync(oldPath, 'utf8'));
+    await sleep(800); // 等防抖写盘，下面的比较从静止状态开始
+    await js('window.__quad.get().loaded = false'); // 让页面在重新加载时放弃写盘，否则内存里的旧状态会盖住放进来的旧版数据
+    fs.copyFileSync(oldPath, dataPath);
+    win.webContents.reload();
+    const reloaded = await waitFor(() => js('Boolean(window.__quad && window.__quad.get().loaded)'));
+    const shape = 'JSON.stringify(window.__quad.get().tasks.map((t) => [t.id, t.title.trim(), t.note, t.due, t.q, t.status, t.createdAt, t.updatedAt, t.completedAt]))';
+    const expected = JSON.stringify(old.tasks.map((t) => [t.id, t.title.trim(), t.note, t.due, t.q, t.status, t.createdAt, t.updatedAt, t.completedAt]));
+    const got = reloaded ? await js(shape) : null;
+    check(`升级：v0.1.0 存下的 ${old.tasks.length} 件事原样读入，一件不少`, got === expected, got === expected ? undefined : { expected: old.tasks.length, got: reloaded ? JSON.parse(got).length : 0 });
+    await sleep(1000);
+    check('升级：只是读，没有改写 data.json', fs.readFileSync(dataPath, 'utf8') === fs.readFileSync(oldPath, 'utf8'));
+
     /* ---------- macOS：菜单栏、关窗后留在程序坞 ---------- */
     if (process.platform === 'darwin') {
       quitCleanly = true;
@@ -142,9 +259,17 @@ exports.run = async function run(win) {
       await sleep(700);
       check('关窗：窗口关掉后应用不退出', closed && !quitting, { closed, quitting });
       app.emit('activate'); // 相当于点了一下程序坞图标
-      const page = () => BrowserWindow.getAllWindows()[0]?.webContents;
-      const reopened = await waitFor(() => page()?.executeJavaScript('Boolean(window.__quad && window.__quad.get().loaded)', true).catch(() => false));
-      check('程序坞：点图标后窗口重新打开，数据还在', reopened && (await page().executeJavaScript('window.__quad.get().tasks.length')) === count);
+      const page = () => mainWindow()?.webContents;
+      const reopens = () => waitFor(() => page()?.executeJavaScript('Boolean(window.__quad && window.__quad.get().loaded)', true).catch(() => false));
+      check('程序坞：点图标后窗口重新打开，数据还在', (await reopens()) && (await page().executeJavaScript('window.__quad.get().tasks.length')) === count);
+
+      // 主窗口关着（应用留在程序坞）时照样提醒；点卡片上的「打开」能把窗口找回来
+      mainWindow().close();
+      await waitFor(() => BrowserWindow.getAllWindows().length === 0);
+      reminder.check({ force: true, focused: false });
+      check('提醒：主窗口关着时照样提醒', await cardShown());
+      await cardJs(`document.querySelector('[data-act="open"]').click()`);
+      check('提醒：点「打开」把主窗口找回来，数据还在', (await reopens()) && card() === null && (await page().executeJavaScript('window.__quad.get().tasks.length')) === count);
     }
   } catch (err) {
     check('冒烟测试执行中断', false, String(err.stack || err));
@@ -154,12 +279,19 @@ exports.run = async function run(win) {
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name}${r.ok ? '' : '  →  ' + JSON.stringify(r.extra)}`);
   console.log(`\n${results.length - failed.length}/${results.length} 项通过；截图在 ${OUT}`);
   fs.writeFileSync(path.join(OUT, 'smoke.json'), JSON.stringify(results, null, 2));
+  clearTimeout(watchdog);
   if (quitCleanly && !failed.length) {
     // Mac 上全部通过时最后正常退出（和 Cmd+Q 走同一条路，数据目录由 will-quit 清理）；退不掉就算失败
     app.quit();
     setTimeout(() => { console.log('FAIL 退出：app.quit 后应用没有结束'); app.exit(1); }, 5000);
     return;
   }
-  fs.rmSync(app.getPath('userData'), { recursive: true, force: true }); // app.exit 不会触发 will-quit，这里自己清理
+  // app.exit 不会触发 will-quit，这里自己清理。Windows 上有些文件还被占着：清不掉也只是留一个临时目录，不算测试失败
+  const leftover = app.getPath('userData');
+  try {
+    fs.rmSync(leftover, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch {
+    console.log(`INFO 临时数据目录没有清掉，可以手动删除：${leftover}`);
+  }
   app.exit(failed.length ? 1 : 0);
 };

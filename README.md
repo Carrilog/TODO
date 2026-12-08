@@ -1,7 +1,7 @@
 # 四象限 TODO
 
-艾森豪威尔矩阵风格的桌面 TODO：四个象限、拖拽归类、点开写详情。窗口可以自由缩放，也可以钉在其他程序之上。
-提供 Windows 和 macOS 两个版本，产物都在 `dist/`：
+艾森豪威尔矩阵风格的桌面 TODO：四个象限、拖拽归类、点开写详情。放在「重要 · 紧急」里的事项，程序运行期间每 15 分钟会在屏幕右下角提醒一次。
+窗口可以自由缩放，也可以钉在其他程序之上。提供 Windows 和 macOS 两个版本，产物都在 `dist/`：
 
 | 平台 | 产物 | 说明 |
 |---|---|---|
@@ -12,10 +12,10 @@
 
 | 路径 | 内容 |
 |---|---|
-| `app/` | 界面：纯 HTML / CSS / ES 模块，无框架、无构建步骤 |
-| `desktop/` | Electron 主进程与 preload；`smoke*.js` 是冒烟测试 |
+| `app/` | 界面：纯 HTML / CSS / ES 模块，无框架、无构建步骤；`reminder.html` 是提醒卡片 |
+| `desktop/` | Electron 主进程与 preload；`smoke*.js` 是冒烟测试，`reminder*.js` 是提醒的排期与卡片窗口 |
 | `build/` | 应用图标及生成脚本；`verify-dist.js` 核对打包产物 |
-| `test/` | 纯逻辑的单元测试 |
+| `test/` | 纯逻辑的单元测试；`fixtures/` 存着旧版本留下的数据样本，用来验证升级不丢数据 |
 | `design/mockup/` | 早期的设计原型，仅作参考 |
 
 ## 开发
@@ -24,7 +24,7 @@
 pnpm install         # 依赖装完后会自动执行 install-electron，经国内镜像下载 Electron（约 110MB）
 pnpm start           # 启动应用；开发模式下 F12 打开开发者工具（Mac 在菜单栏“显示”里）
 pnpm test            # 单元测试
-pnpm run smoke       # 冒烟测试：真实启动应用跑一遍操作，截图写入 test-output/
+pnpm run smoke       # 冒烟测试：真实启动应用跑一遍操作，截图写入 test-output/。用的是临时数据目录，不碰真实数据
 pnpm run dist:win    # 构建 Windows 安装包与便携版 exe，输出到 dist/
 pnpm run dist:mac    # 构建 macOS 版 DMG，输出到 dist/
 pnpm run verify:dist # 核对 dist 里的产物：代码与源码一致、图标已打包；Mac 版另查通用架构与签名，并真实启动一遍
@@ -44,6 +44,23 @@ pnpm run dist:mac
 SMOKE_DEBUG='(() => document.querySelector(".quad h2").textContent)()' pnpm run smoke
 ```
 
+开发时可以把提醒调快，免得每次都等 15 分钟：
+
+```sh
+QUADRANT_REMINDER_FIRST_MS=5000 QUADRANT_REMINDER_INTERVAL_MS=30000 pnpm start
+```
+
+启动 5 秒后第一次看，之后每 30 秒看一次。只在开发模式下生效，打包后的版本一律按 15 分钟来。
+
+## 提醒
+
+放在「重要 · 紧急」里的事项，程序运行期间每 15 分钟提醒一次：屏幕右下角弹出一张置顶的卡片，列出这些事项，点某一件事可以回到应用里展开它。
+
+- Q1 是空的、或者你正在看 Quadrant（窗口在最前面）时不提醒。窗口在后台、被最小化，或在 Mac 上关掉但留在程序坞时照常提醒。
+- 卡片不抢键盘焦点。点「1 小时后再提醒」或「今天不再提醒」只是把卡片收起，不会把 Quadrant 切到最前面。
+- 直接点 × 关掉的话，下一个 15 分钟照常再来。「今天不再提醒」到本地时间 0 点为止，重启程序也算数。
+- 时间点从启动算起，每 15 分钟一个；电脑睡眠错过的不补。全屏应用上方也会出现。
+
 ## macOS 版
 
 打开 DMG，把 Quadrant 拖进“应用程序”即可。
@@ -60,7 +77,23 @@ SMOKE_DEBUG='(() => document.querySelector(".quad h2").textContent)()' pnpm run 
 - Windows：`%APPDATA%\Quadrant\data.json`
 - macOS：`~/Library/Application Support/Quadrant/data.json`
 
-窗口的位置、大小和置顶状态记在同目录的 `window.json`。
+窗口的位置、大小和置顶状态记在同目录的 `window.json`；「稍后提醒」「今天不再提醒」的截止时间记在 `reminder.json`。升级到新版本不会改动已有的 `data.json`，只会在打开时读取。
+
+## 发版
+
+版本号写在 `package.json` 的 `version` 里。提交之后推送同名的标签就是发版：
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+GitHub Actions（`.github/workflows/release.yml`）会在 Windows 和 macOS 上各跑一遍单元测试、冒烟测试（真实启动应用）和打包，核对产物后建立一个**草稿** Release，附上三个安装包。草稿只有仓库主人看得到，核对无误再发布：
+
+```sh
+gh release edit v0.2.0 --draft=false
+```
+
+想在 GitHub 的机器上试跑一遍而不发版，在 Actions 页面手动运行 Release 工作流即可，安装包会作为构建产物保留 14 天。
 
 ## 已知限制
 
@@ -68,3 +101,4 @@ SMOKE_DEBUG='(() => document.querySelector(".quad h2").textContent)()' pnpm run 
 - 列表很长时，拖到边缘不会自动滚动。
 - 搜索、标签、子任务、重复事项尚未实现。
 - 自动化测试覆盖不到 Mac 上的真实按键（⌘C / ⌘V / ⌘Q 等，只能确认菜单项和快捷键绑定齐全）和全屏幕模式，改动这两块后需要手动试一下。
+- 提醒卡片弹出时不抢焦点，这一点有自动化检查；但“点卡片上的按钮不会把 Quadrant 激活到最前面”在 Mac 上依赖系统的面板行为，自动化测不到真实的鼠标点击，改动这部分后同样要手动试一下。
