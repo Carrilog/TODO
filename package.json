@@ -1,7 +1,7 @@
 {
   "name": "quadrant-todo",
   "productName": "Quadrant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "四象限 TODO —— 艾森豪威尔矩阵桌面应用",
   "private": true,
   "license": "UNLICENSED",
