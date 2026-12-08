@@ -56,9 +56,12 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
     });
     card.setAlwaysOnTop(true, 'floating');
     card.on('closed', () => { card = null; shown = false; });
+    const created = card;
     card.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     card.webContents.on('will-navigate', (event) => event.preventDefault());
-    card.loadURL(PAGE); // 页面起来后会报 ready，再把内容推给它
+    // 等页面加载完（样式表都生效了）再推内容。推早了，页面量出来的高度是样式生效前的，窗口会装不下
+    created.webContents.on('did-finish-load', () => { if (card === created) created.webContents.send('reminder:show', view()); });
+    card.loadURL(PAGE);
   }
 
   function closeCard() {
@@ -135,7 +138,6 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
     due = Date.now() + firstDelay;
     timer = setInterval(check, Math.min(30_000, interval));
     ipcMain.on('reminder:items', (_event, payload) => setItems(payload));
-    ipcMain.on('reminder:ready', (event) => { if (fromCard(event)) event.sender.send('reminder:show', view()); });
     ipcMain.on('reminder:sized', (event, size) => { if (fromCard(event) && Number.isFinite(size?.height) && Number.isFinite(size?.viewport)) fit(size); });
     ipcMain.on('reminder:open', (_event, taskId) => open(typeof taskId === 'string' ? taskId : null));
     ipcMain.on('reminder:snooze', snooze);
