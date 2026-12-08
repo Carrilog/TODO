@@ -136,6 +136,18 @@ exports.run = async function run(win, reminder) {
     await sleep(800); // 等防抖写盘：接下来提醒只该写 reminder.json，不该碰 data.json
     const dataBefore = fs.readFileSync(dataPath, 'utf8');
 
+    // 不强制的真实路径：把“下一次时间”拨到过去，相当于到点了。跳过的那一轮和弹出的那一轮，排期都往前走一个间隔
+    const STEP = 15 * 60_000;
+    const upcoming = () => reminder.state().due - Date.now();
+    reminder.setDue(Date.now() - 1000);
+    reminder.check({ focused: true });
+    check('提醒：正在使用 Quadrant 时这一轮不弹，排期走到下一个 15 分钟', card() === null && upcoming() > 0 && upcoming() <= STEP, { upcoming: upcoming() });
+    reminder.setDue(Date.now() - 1000);
+    reminder.check({ focused: false });
+    check('提醒：到点了就按排期弹出，排期再走到下一个 15 分钟', (await cardShown()) && upcoming() > 0 && upcoming() <= STEP, { upcoming: upcoming() });
+    await cardJs(`document.querySelector('[data-act="close"]').click()`);
+    await cardGone();
+
     reminder.check({ force: true, focused: true });
     check('提醒：正在使用 Quadrant 时不弹', card() === null);
 

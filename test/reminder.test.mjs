@@ -24,6 +24,10 @@ test('提醒排期：固定每 15 分钟一个点，错过的不补', () => {
   assert.equal(schedule.nextDue(T0 + 15 * MINUTE, T0), T0 + 30 * MINUTE);
   assert.equal(schedule.nextDue(T0 + 34 * MINUTE, T0), T0 + 45 * MINUTE); // 晚了 19 分钟才看到
   assert.equal(schedule.nextDue(T0 + 190 * MINUTE, T0), T0 + 195 * MINUTE); // 电脑睡了三个小时
+  // 换成别的间隔（开发时调快）：同样是固定一个点一个点地走，不能写死 15 分钟
+  assert.equal(schedule.nextDue(T0 + 3_000, T0, 20_000), T0 + 20_000);
+  assert.equal(schedule.nextDue(T0 + 47_000, T0, 20_000), T0 + 60_000);
+  assert.equal(schedule.nextDue(T0 + 47_000, T0 + 20_000, 20_000), T0 + 60_000, '已经晚了一个点：排到再下一个点，不补');
 });
 
 test('提醒排期：今天不再提醒，到本地时间的下一个 0 点', () => {

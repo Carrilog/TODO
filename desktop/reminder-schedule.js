@@ -17,9 +17,10 @@ function shouldRemind({ now, quietUntil = 0, showing = false, focused = false, c
   return !showing && !focused && count > 0 && now >= quietUntil;
 }
 
-/** 下一次看一眼的时间：固定每 15 分钟一个点。电脑睡醒错过了好几个点的，排到下一个点，不补弹。 */
-function nextDue(now, due) {
-  return due + (Math.floor((now - due) / INTERVAL) + 1) * INTERVAL;
+/** 下一次看一眼的时间：固定每 15 分钟一个点，step 可以换成别的间隔（开发时调快用）。
+ *  电脑睡醒错过了好几个点的，排到下一个点，不补弹。 */
+function nextDue(now, due, step = INTERVAL) {
+  return due + (Math.floor((now - due) / step) + 1) * step;
 }
 
 /** 从 reminder.json 读回上次记下的静音时间；没有或者写坏了就是 0（不静音）。 */

@@ -85,7 +85,7 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
   function check({ force = false, focused } = {}) {
     const now = Date.now();
     if (!force && now < due) return;
-    if (!force) due = S.nextDue(now, due);
+    if (!force) due = S.nextDue(now, due, interval);
     const main = live();
     const fire = S.shouldRemind({
       now,
@@ -153,6 +153,7 @@ module.exports = function createReminder({ readJSON, writeJSON, getWindow, showW
     },
     // 下面几个给冒烟测试用：立刻看一眼（force），并可以指定“用户是不是正在用 Quadrant”
     check,
+    setDue: (time) => { due = time; }, // 把“下一次时间”拨到任意时刻，用来走一遍不强制的真实路径
     state: () => ({ items: items.map((t) => t.title), quietUntil, due, showing: Boolean(card) }),
     clearQuiet: () => { quietUntil = 0; persist(); },
     card: () => card,
