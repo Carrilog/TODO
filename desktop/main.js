@@ -265,6 +265,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle(SCHEME, handleAppProtocol);
     createMenu();
+    // 开发模式下程序坞里显示的是 Electron 的默认图标，换成 Quadrant 自己的，免得认不出来
+    if (DEV && IS_MAC) app.dock.setIcon(path.join(__dirname, '..', 'build', 'icon.png'));
     // 开发时可以用环境变量把提醒调快，方便看效果；打包后的版本一律按 15 分钟来：
     // QUADRANT_REMINDER_FIRST_MS=5000 QUADRANT_REMINDER_INTERVAL_MS=30000 pnpm start
     const fast = (name) => { const n = Number(process.env[name]); return DEV && Number.isFinite(n) && n >= 1000 ? n : undefined; };
